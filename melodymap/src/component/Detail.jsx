@@ -1,43 +1,61 @@
-import React, { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import "../css/detail.css";
 import SideBar from "./SideBar";
-import KakaoMap from "./KakaoMap";
+import MapView from "./MapView";
+import PlaceImage from "./PlaceImage";
+import LoadingModal from "./LoadingModal";
+import { api, attachMusic, sleepOf, youtubeSearch } from "../api";
 
 const Detail = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { music, place, sleep } = location.state || {};
-
+  const params = new URLSearchParams(location.search);
+  const choice = params.get("choice");
+  const index = Number(params.get("i")) || 0;
+  const [data, setData] = useState(location.state?.data || null);
+  const [error, setError] = useState("");
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const toggleExpand = () => {
-    setIsExpanded(!isExpanded);
-  };
+  useEffect(() => {
+    if (data) return;
+    if (!choice) {
+      setError("여행지 정보를 찾을 수 없습니다.");
+      return;
+    }
+    let alive = true;
+    api("getChoice", { choice })
+      .then((d) => alive && setData(d))
+      .catch((e) => alive && setError(e.message));
+    return () => {
+      alive = false;
+    };
+  }, [choice, data]);
+
+  if (error) {
+    return (
+      <div className="containerD">
+        <div className="wrapperD">
+          <div className="allD">
+            <SideBar />
+            <p>{error}</p>
+            <button className="Btn1" onClick={() => navigate("/")}>
+              처음으로
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (!data) return <LoadingModal isOpen />;
+
+  const place = attachMusic(data.places, data.music)[index] || attachMusic(data.places, data.music)[0];
+  const sleep = sleepOf(choice);
 
   const goSleep = () => {
-    const url = `https://www.yanolja.com/search/${place.poi_region}/keyword-${sleep}?advert=KEYWORD&keyword=${place.poi_region}&searchKeyword=${place.poi_name}&pathDivision=keyword-${sleep}`;
+    const region = encodeURIComponent(place.poi_region);
+    const url = `https://www.yanolja.com/search/${region}/keyword-${sleep}?advert=KEYWORD&keyword=${region}&searchKeyword=${encodeURIComponent(place.poi_name)}&pathDivision=keyword-${sleep}`;
     window.open(url, "_blank", "noopener,noreferrer");
-  };
-
-  // place.poi_tag 값을 배열로 변환
-  const renderPoiTags = (tags) => {
-    if (typeof tags === "string") {
-      // 문자열을 배열로 변환
-      try {
-        tags = JSON.parse(tags.replace(/'/g, '"'));
-      } catch (error) {
-        console.error("Error parsing tags:", error);
-        tags = [];
-      }
-    }
-
-    if (!Array.isArray(tags)) return "";
-
-    const displayedTags = tags.slice(0, 10);
-    const additionalTags = tags.length > 10 ? "..." : "";
-
-    return displayedTags.join(", ") + additionalTags;
   };
 
   return (
@@ -48,14 +66,21 @@ const Detail = () => {
 
           <div>
             <p className="travelD">{place.poi_name}</p>
-            <p className="explainD">{renderPoiTags(place.poi_tag)}</p>
-            <img src={place.img_rname} alt="Main Image" className="imageD" />
+            <p className="explainD">{place.poi_tag.join(", ")}</p>
+            <PlaceImage place={place} className="imageD" />
+            {place.img_credit && (
+              <p className="img-credit">
+                사진:{" "}
+                <a href={place.img_credit} target="_blank" rel="noopener noreferrer">
+                  위키미디어 공용
+                </a>
+              </p>
+            )}
             <p className="explain2D">상세설명</p>
             <div className="lineD"></div>
-
             <p
               className={`explain3D ${isExpanded ? "expanded" : ""}`}
-              onClick={toggleExpand}
+              onClick={() => setIsExpanded(!isExpanded)}
             >
               {place.poi_desc}
             </p>
@@ -76,21 +101,18 @@ const Detail = () => {
                 </tr>
               </thead>
               <tbody>
-                {music.map((music, index) => (
-                  <tr key={index} className="musicRow">
-                    <td>{index + 1}</td>
+                {place.music.map((music, i) => (
+                  <tr key={i} className="musicRow">
+                    <td>{i + 1}</td>
                     <td className="musicTitleCell">
-                      <img
-                        onClick={() => {
-                          window.open(
-                            `https://www.youtube.com/results?search_query=${music.music_singer} ${music.music_title}`,
-                            "_blank",
-                            "noopener,noreferrer"
-                          );
-                        }}
-                        src={music.music_image}
-                        className="sing1D"
-                      />
+                      <a href={youtubeSearch(music)} target="_blank" rel="noopener noreferrer">
+                        <img
+                          src={music.music_image}
+                          alt={`${music.music_title} 앨범 커버`}
+                          className="sing1D"
+                          loading="lazy"
+                        />
+                      </a>
                       {music.music_title}
                     </td>
                     <td>{music.music_singer}</td>
@@ -103,7 +125,7 @@ const Detail = () => {
           <div>
             <p className="mapD">지도</p>
             <div className="lineD"></div>
-            <KakaoMap keyword={place.poi_name} />
+            <MapView place={place} />
           </div>
 
           <button className="Btn1" onClick={goSleep}>

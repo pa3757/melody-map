@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
 import "../css/join.css";
 import SideBar from "./SideBar";
-import Join_Btn from "./Join_Btn";
+import Modal from "./Modal";
+import { api, session } from "../api";
 
 const Join = () => {
   const navigate = useNavigate();
@@ -12,11 +12,35 @@ const Join = () => {
   const [name, setName] = useState("");
   const [birthday, setBirth] = useState("");
   const [gender, setGender] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [modal, setModal] = useState(null);
+
+  const handleJoin = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await api("join", {
+        UserID: userID,
+        UserPW: userPW,
+        Name: name,
+        Birthday: birthday,
+        Gender: gender,
+      });
+      session.save(res);
+      setModal({ message: "회원가입 성공", ok: true });
+      setTimeout(() => navigate("/"), 1000);
+    } catch (err) {
+      setModal({ message: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="container6">
       <div className="wrapper6">
-        <div className="content6">
+        <form className="content6" onSubmit={handleJoin}>
           <SideBar />
           <h1 className="member6">회원가입</h1>
           <div className="center6">
@@ -29,8 +53,9 @@ const Join = () => {
                 className="input16"
                 type="text"
                 placeholder="ID를 입력해주세요"
-                value={userID} // 변경된 필드 이름
-                onChange={(e) => setUserID(e.target.value)} // 변경된 필드 이름
+                autoComplete="username"
+                value={userID}
+                onChange={(e) => setUserID(e.target.value)}
               />
             </div>
 
@@ -42,7 +67,8 @@ const Join = () => {
                 id="passwordInput"
                 className="input16"
                 type="password"
-                placeholder="PW를 입력해주세요"
+                placeholder="PW를 입력해주세요 (6자 이상)"
+                autoComplete="new-password"
                 value={userPW}
                 onChange={(e) => setPassword(e.target.value)}
               />
@@ -70,23 +96,18 @@ const Join = () => {
                 id="birthInput"
                 className="input16"
                 type="text"
-                placeholder="생년월일 8글자 입력 (Ex-19960548)"
+                inputMode="numeric"
+                maxLength={8}
+                placeholder="생년월일 8글자 입력 (Ex-19960528)"
                 value={birthday}
-                onChange={(e) => setBirth(e.target.value)}
+                onChange={(e) => setBirth(e.target.value.replace(/\D/g, ""))}
               />
             </div>
 
-            <div
-              className="inputContainer6"
-              style={{ display: "flex", alignItems: "center" }}
-            >
-              <label
-                htmlFor="genderInput"
-                className="labelText6"
-                style={{ marginRight: "10px" }}
-              >
+            <div className="inputContainer6" style={{ display: "flex", alignItems: "center" }}>
+              <span className="labelText6" style={{ marginRight: "10px" }}>
                 성별 선택
-              </label>
+              </span>
               <div>
                 <label htmlFor="male">
                   <input
@@ -115,19 +136,24 @@ const Join = () => {
           </div>
 
           <div>
-            <Join_Btn
-              userID={userID}
-              userPW={userPW}
-              name={name}
-              birthday={birthday}
-              gender={gender}
-            />
-            <button className="button26" onClick={() => navigate(-1)}>
+            <button type="submit" className="button16" disabled={busy}>
+              회원가입
+            </button>
+            <button type="button" className="button26" onClick={() => navigate(-1)}>
               취소
             </button>
           </div>
-        </div>
+        </form>
       </div>
+      <Modal
+        isOpen={!!modal}
+        message={modal?.message}
+        onClose={() => {
+          const ok = modal?.ok;
+          setModal(null);
+          if (ok) navigate("/");
+        }}
+      />
     </div>
   );
 };

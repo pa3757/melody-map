@@ -1,83 +1,44 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
 import "../css/travelboard.css";
 import SideBar from "./SideBar";
+import { api } from "../api";
 
-const Btn9 = {
+const pageButton = {
   background: "none",
   border: "none",
-  fontsize: "18px",
+  fontSize: "18px",
   cursor: "pointer",
-  marginbottom: "10px",
-  fontweight: "bold",
+  marginBottom: "10px",
   marginTop: "30px",
+};
+
+export const formatDate = (iso) => {
+  const d = new Date(iso);
+  return isNaN(d) ? "" : d.toLocaleDateString("ko-KR");
 };
 
 const TravelBoard = () => {
   const navigate = useNavigate();
-  const [travelEntries, setTravelEntries] = useState([]);
+  const [entries, setEntries] = useState(null);
+  const [error, setError] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const entriesPerPage = 7; // 페이지당 항목 수
+  const perPage = 7;
 
   useEffect(() => {
-    const fetchTravelEntries = async () => {
-      try {
-        const response = await axios.post(
-          "https://jo07xi8kmg.execute-api.ap-northeast-2.amazonaws.com",
-          {},
-          {
-            headers: {
-              "Content-Type": "application/json",
-              "spring.cloud.function.definition": "scanComment",
-            },
-          }
-        );
-        if (response.data) {
-          const entries = response.data.map((item, index) => ({
-            id: index,
-            title: item.commentTitle,
-            author: item.author,
-            date: item.date,
-            content: item.content,
-            imageUrls: item.imageUrls,
-          }));
-          setTravelEntries(entries);
-        }
-      } catch (error) {
-        console.error("Failed to fetch travel entries:", error);
-      }
+    let alive = true;
+    api("scanComment")
+      .then((d) => alive && setEntries(d))
+      .catch((e) => alive && setError(e.message));
+    return () => {
+      alive = false;
     };
-
-    fetchTravelEntries();
   }, []);
 
-  const getShortTitle = (title) => {
-    return title && title.length > 8 ? title.slice(0, 8) + "..." : title;
-  };
-
-  const handleRowClick = (entry) => {
-    navigate(`/reviewdetail/${entry.id}`, { state: entry });
-  };
-
-  // 페이지 변경 핸들러
-  const handlePageChange = (pageNumber) => {
-    setCurrentPage(pageNumber);
-  };
-
-  // 현재 페이지에 표시할 항목 계산
-  const indexOfLastEntry = currentPage * entriesPerPage;
-  const indexOfFirstEntry = indexOfLastEntry - entriesPerPage;
-  const currentEntries = travelEntries.slice(
-    indexOfFirstEntry,
-    indexOfLastEntry
-  );
-
-  // 페이지 번호 계산
-  const pageNumbers = [];
-  for (let i = 1; i <= Math.ceil(travelEntries.length / entriesPerPage); i++) {
-    pageNumbers.push(i);
-  }
+  const shortTitle = (title) => (title && title.length > 8 ? title.slice(0, 8) + "..." : title);
+  const first = (currentPage - 1) * perPage;
+  const current = (entries || []).slice(first, first + perPage);
+  const pageCount = Math.ceil((entries?.length || 0) / perPage);
 
   return (
     <div className="container9">
@@ -98,38 +59,36 @@ const TravelBoard = () => {
                 </tr>
               </thead>
               <tbody style={{ fontSize: "14px" }}>
-                {currentEntries.map((entry, index) => (
+                {current.map((entry, index) => (
                   <tr
-                    key={index}
-                    onClick={() => handleRowClick(entry)}
+                    key={entry.id}
+                    onClick={() => navigate(`/reviewdetail/${entry.id}`)}
                     style={{ cursor: "pointer" }}
                   >
-                    <td>{indexOfFirstEntry + index + 1}</td>
-                    <td>{getShortTitle(entry.title)}</td>
+                    <td>{entries.length - first - index}</td>
+                    <td>{shortTitle(entry.title)}</td>
                     <td>{entry.author}</td>
-                    <td>{entry.date}</td>
+                    <td>{formatDate(entry.date)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            {error && <p>{error}</p>}
+            {!entries && !error && <p>불러오는 중...</p>}
+            {entries && entries.length === 0 && <p>아직 후기가 없어요. 첫 후기를 남겨 보세요!</p>}
             <div className="pagination">
-              {pageNumbers.map((number) => (
+              {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
                 <button
-                  key={number}
-                  onClick={() => handlePageChange(number)}
-                  className={number === currentPage ? "active" : ""}
-                  style={Btn9}
+                  key={n}
+                  onClick={() => setCurrentPage(n)}
+                  className={n === currentPage ? "active" : ""}
+                  style={{ ...pageButton, fontWeight: n === currentPage ? "bold" : "normal" }}
                 >
-                  {number}
+                  {n}
                 </button>
               ))}
             </div>
-            <button
-              onClick={() => {
-                navigate("/travelwrite");
-              }}
-              className="write9"
-            >
+            <button onClick={() => navigate("/travelwrite")} className="write9">
               글쓰기
             </button>
           </div>

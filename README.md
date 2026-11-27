@@ -1,6 +1,8 @@
 # MelodyMap
 ![image](https://github.com/2024-SMHRD-IS-CLOUD-2/Melodymap/assets/153692372/7b93b883-198a-4150-a4b3-6e6ada031f46)
 
+> **2026 재구성**: AWS 리소스가 내려가 있어 Vercel 한 곳에서 돌아가도록 다시 구성했습니다. 실행 주소는 https://melodymap-nine.vercel.app 이고, 바뀐 구조와 실행 방법은 [melodymap/README.md](melodymap/README.md) 에 있습니다. `springboot/` 는 당시 백엔드 코드로 보관만 하며 지금은 쓰지 않습니다. 아래 내용은 2024년 원본 프로젝트 소개입니다.
+
 # 📃 Introduction
 - 서비스 명 : OpenAI기반 개인취향분석을 통한 전남 여행지, 음악 추천 서비스
 - 설명

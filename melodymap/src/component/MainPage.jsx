@@ -11,7 +11,6 @@ const MainPage = () => {
   const startTest = () => {
     resetChoice();
     navigate("/test1");
-    localStorage.removeItem("visited");
   };
 
   return (
@@ -20,11 +19,7 @@ const MainPage = () => {
         <div className="contentM">
           <SideBar />
           <div className="mainimgM">
-            <img
-              src={`${process.env.PUBLIC_URL}/image/Main.jpg`}
-              alt="Main Image"
-              className="imageM"
-            />
+            <img src="/image/Main.jpg" alt="Melody Map" className="imageM" />
           </div>
           <div className="infoM">
             <h1 className="fM">당신의 취향대로</h1>
@@ -36,22 +31,13 @@ const MainPage = () => {
           <button onClick={startTest} className="start1M">
             시작하기
           </button>
-          <button
-            onClick={() => {
-              navigate("/courserecom");
-            }}
-            className="start1M"
-          >
+          <button onClick={() => navigate("/courserecom")} className="start1M">
             코스 추천 받기
           </button>
           <div className="pbuttonR">
             <br />
             <br />
-            <footer>
-              ※후기는 로그인 후 작성가능
-              <br />
-              ※테스트 중에는 Back을 누르지 마세요
-            </footer>
+            <footer>※후기는 로그인 후 작성가능</footer>
           </div>
         </div>
       </div>
